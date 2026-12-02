@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#1F7A74">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>Sóbrio – apoio diário para parar de beber</title>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700&family=Source+Sans+3:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#EDF2F5;--surface:#fff;--ink:#13283B;--muted:#5B6E7F;--line:#D5DFE6;--accent:#1F7A74;--accent-ink:#fff;--sun:#E9962F;--warn:#B3402F;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0E1B27;--surface:#162736;--ink:#E6EEF4;--muted:#9FB2C1;--line:#27404F;--accent:#4FC1B6;--accent-ink:#06211F;--sun:#F2B05A;--warn:#F0907F;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0E1B27;--surface:#162736;--ink:#E6EEF4;--muted:#9FB2C1;--line:#27404F;--accent:#4FC1B6;--accent-ink:#06211F;--sun:#F2B05A;--warn:#F0907F;color-scheme:dark}
+*,*::before,*::after{box-sizing:inherit}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 17px/1.5 "Source Sans 3",system-ui,sans-serif;padding-bottom:84px}
+h1,h2,h3{font-family:"Bricolage Grotesque",system-ui,sans-serif;line-height:1.15;margin:0 0 .4em}
+header{display:flex;justify-content:space-between;align-items:center;max-width:520px;margin:0 auto;padding:16px 20px 4px}
+header b{font:700 24px "Bricolage Grotesque",system-ui,sans-serif}
+.pill{font-size:14px;padding:3px 12px;border:1px solid var(--line);border-radius:999px;color:var(--muted);background:var(--surface)}
+main{max-width:520px;margin:0 auto;padding:8px 20px 24px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:18px;margin:14px 0}
+.muted{color:var(--muted)}.small{font-size:14px}
+button{font:600 16px "Source Sans 3",system-ui,sans-serif;cursor:pointer;border-radius:999px;border:1px solid var(--line);background:var(--surface);color:var(--ink);padding:11px 20px;min-height:44px}
+button.p{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+button.sel{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+button:focus-visible,input:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+input[type=date],input[type=number]{font:inherit;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);width:100%}
+input[type=range]{width:100%;accent-color:var(--accent)}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+.big{font:700 64px/1 "Bricolage Grotesque",system-ui,sans-serif;text-align:center;margin:0}
+.center{text-align:center}
+nav{position:fixed;left:0;right:0;bottom:0;display:flex;background:var(--surface);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px);z-index:5}
+nav button{flex:1;border:0;border-radius:0;background:none;color:var(--muted);min-height:58px;font-size:15px}
+nav button[aria-current=true]{color:var(--accent);box-shadow:inset 0 3px 0 var(--accent)}
+.ms{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.ms span{font-size:14px;padding:2px 10px;border-radius:999px;border:1px solid var(--line);color:var(--muted)}
+.ms span.on{background:var(--sun);border-color:var(--sun);color:#1b1206}
+.plan{border:2px solid var(--line);border-radius:16px;padding:16px;margin:12px 0;background:var(--surface)}
+.plan.best{border-color:var(--accent)}
+.price{font:700 30px "Bricolage Grotesque",system-ui,sans-serif}
+.tag{font-size:13px;background:var(--accent);color:var(--accent-ink);padding:2px 10px;border-radius:999px;margin-left:6px;vertical-align:middle}
+.breath{width:170px;height:170px;border-radius:50%;margin:18px auto;background:var(--accent);opacity:.85;display:flex;align-items:center;justify-content:center;color:var(--accent-ink);font:700 22px "Bricolage Grotesque",system-ui,sans-serif;transition:transform 4s ease-in-out}
+.breath.in{transform:scale(1.25)}.breath.out{transform:scale(.8);transition-duration:6s}
+.lock{border:1px dashed var(--line);text-align:center}
+.warn{border-color:var(--warn)}
+.toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:999px;font-size:15px;z-index:9}
+@media (prefers-reduced-motion:reduce){.breath{transition:none}}
+</style>
+</head>
+<body>
+<header><b>Sóbrio</b><span class="pill" id="st">Gratuito</span></header>
+<main id="v"></main>
+<nav id="nav"></nav>
+<script>
+var S={start:null,checks:[],weekly:0,premium:false,plan:null},tab='hoje',mood=0,bt=null;
+var MS=[1,3,7,14,30,60,90,180,365];
+try{var r=localStorage.getItem('sobrio');if(r)Object.assign(S,JSON.parse(r))}catch(e){}
+function save(){try{localStorage.setItem('sobrio',JSON.stringify(S))}catch(e){}}
+function td(){var d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+function days(){if(!S.start)return 0;return Math.max(0,Math.floor((new Date(td()+'T00:00:00')-new Date(S.start+'T00:00:00'))/864e5))}
+function brl(n){return n.toLocaleString('pt-BR',{style:'currency',currency:'BRL'})}
+function toast(t){var e=document.createElement('div');e.className='toast';e.textContent=t;document.body.appendChild(e);setTimeout(function(){e.remove()},2600)}
+function go(t){tab=t;stopB();render()}
+function startToday(){S.start=td();save();render()}
+function startDate(){var v=document.getElementById('sd').value;if(!v||v>td()){toast('Escolha uma data até hoje.');return}S.start=v;save();render()}
+function restart(){if(confirm('Recomeçar a contagem hoje? Recair faz parte do caminho de muita gente, e você não perde o que já aprendeu.')){S.start=td();save();render()}}
+function setMood(n){mood=n;render()}
+function saveCheck(){if(!mood){toast('Escolha como você está hoje.');return}
+var c=+document.getElementById('cr').value;S.checks=S.checks.filter(function(x){return x.d!==td()});S.checks.push({d:td(),m:mood,c:c});save();mood=0;toast('Check-in salvo.');render()}
+function sun(d){var p0=0,n=MS[0];for(var i=0;i<MS.length;i++){if(d>=MS[i])p0=MS[i];else{n=MS[i];break}if(i===MS.length-1)n=MS[i]}
+var p=n>p0?Math.min(1,(d-p0)/(n-p0)):1,a=Math.PI*p,x=150-120*Math.cos(a),y=150-120*Math.sin(a);
+return '<svg viewBox="0 0 300 170" width="100%" role="img" aria-label="Sol subindo rumo à próxima marca de '+n+' dias"><path d="M30 150A120 120 0 0 1 270 150" fill="none" stroke="var(--line)" stroke-width="3" stroke-dasharray="4 6"/><line x1="10" y1="150" x2="290" y2="150" stroke="var(--line)" stroke-width="2"/><circle cx="'+x.toFixed(1)+'" cy="'+y.toFixed(1)+'" r="16" fill="var(--sun)"/></svg>'+'<div class="small muted center">Próxima marca: '+n+(n===1?' dia':' dias')+'</div>'}
+function hoje(){if(!S.start)return '<div class="card"><h1>Seu primeiro dia livre começa quando você decidir.</h1><p class="muted">Registre os dias sem beber, anote como você está e tenha ajuda à mão quando a vontade apertar.</p><button class="p" onclick="startToday()">Começar hoje</button><p class="small muted" style="margin-top:18px">Já parou antes? Informe a data:</p><div class="row"><input type="date" id="sd" max="'+td()+'" style="flex:1"><button onclick="startDate()">Usar data</button></div></div>';
+var d=days(),h='<div class="card">'+sun(d)+'<p class="big">'+d+'</p><p class="center muted" style="margin:4px 0 0">'+(d===1?'dia sem beber':'dias sem beber')+'</p><div class="ms">'+MS.map(function(m){return '<span class="'+(d>=m?'on':'')+'">'+m+'d</span>'}).join('')+'</div></div>';
+var t=S.checks.filter(function(x){return x.d===td()})[0],L=['Mal','Ruim','Ok','Bem','Ótimo'];
+h+='<div class="card"><h2>Como você está hoje?</h2>'+(t?'<p class="muted">Check-in de hoje feito: humor '+L[t.m-1]+', vontade de beber '+t.c+'/10. Você pode refazer.</p>':'')+'<div class="row">'+L.map(function(l,i){return '<button class="'+(mood===i+1?'sel':'')+'" onclick="setMood('+(i+1)+')">'+l+'</button>'}).join('')+'</div><p style="margin:16px 0 4px">Vontade de beber agora: <b id="crv">'+(t?t.c:0)+'</b>/10</p><input type="range" id="cr" min="0" max="10" value="'+(t?t.c:0)+'" oninput="document.getElementById(\'crv\').textContent=this.value"><div style="margin-top:14px"><button class="p" onclick="saveCheck()">Salvar check-in</button></div></div>';
+return h+'<p class="center"><button onclick="restart()" class="small" style="border:0;background:none;color:var(--muted);text-decoration:underline">Recaí e quero recomeçar a contagem</button></p>'}
+function stopB(){if(bt){clearTimeout(bt);bt=null}}
+function breathe(on){var el=document.getElementById('bz');if(!el)return;stopB();if(!on){el.className='breath';el.textContent='Começar';return}
+(function loop(){el.className='breath in';el.textContent='Inspire';bt=setTimeout(function(){el.className='breath out';el.textContent='Solte devagar';bt=setTimeout(loop,6000)},4000)})()}
+function sos(){return '<div class="card"><h1>Está com muita vontade?</h1><p class="muted">A vontade sobe, chega ao pico e passa, geralmente em 15 a 30 minutos. Você só precisa atravessar este pedaço.</p><div class="breath" id="bz" role="button" tabindex="0" onclick="breathe(!bt)" onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();breathe(!bt)}">Começar</div><p class="center small muted">Toque no círculo. Inspire por 4 segundos, solte por 6.</p></div>'+
+'<div class="card"><h2>Faça agora</h2><p>1. Beba um copo grande de água.<br>2. Saia do ambiente onde a bebida está.<br>3. Ligue ou mande mensagem para alguém de confiança.<br>4. Espere 20 minutos antes de decidir qualquer coisa.</p></div>'+
+'<div class="card warn"><h2>Precisa de ajuda humana</h2><p><b>CVV – 188</b>: apoio emocional 24 horas, ligação gratuita.<br><b>CAPS AD</b>: atendimento gratuito pelo SUS para álcool e outras drogas. Procure o mais próximo na sua cidade.<br><b>Alcoólicos Anônimos</b>: grupos de apoio gratuitos em todo o país.</p><p class="small muted">Se você bebe todos os dias há muito tempo, parar de repente pode causar sintomas graves, como tremores, confusão e convulsões. Procure um médico ou o SAMU (192) antes de parar.</p></div>'}
+function prog(){if(!S.premium)return '<div class="card lock"><h2>Progresso é um recurso Premium</h2><p class="muted">Veja quanto dinheiro você já economizou, o histórico dos seus check-ins e como a vontade de beber evolui.</p><button class="p" onclick="go(\'plano\')">Ver planos</button></div>';
+var d=days(),ec=(S.weekly/7*d),ch=S.checks.slice().sort(function(a,b){return a.d<b.d?1:-1}),L=['Mal','Ruim','Ok','Bem','Ótimo'],r7=ch.slice(0,7),av=r7.length?(r7.reduce(function(s,x){return s+x.c},0)/r7.length).toFixed(1):'–';
+return '<div class="card"><h2>Dinheiro economizado</h2><p class="big" style="font-size:44px">'+brl(ec)+'</p><p class="small muted center">Quanto você gastava com bebida por semana?</p><input type="number" min="0" step="10" id="wk" value="'+(S.weekly||'')+'" placeholder="Ex.: 150" onchange="S.weekly=Math.max(0,+this.value||0);save();render()"></div><div class="card"><h2>Vontade média nos últimos 7 check-ins</h2><p class="big" style="font-size:44px">'+av+'<span class="muted" style="font-size:20px">/10</span></p></div><div class="card"><h2>Histórico</h2>'+(ch.length?ch.slice(0,14).map(function(x){return '<div class="row" style="justify-content:space-between;border-bottom:1px solid var(--line);padding:6px 0"><span>'+x.d.split('-').reverse().join('/')+'</span><span class="muted">'+L[x.m-1]+' · vontade '+x.c+'/10</span></div>'}).join(''):'<p class="muted">Faça seu primeiro check-in na aba Hoje.</p>')+'</div>'}
+function sub(k){S.premium=true;S.plan=k;save();toast('Demonstração: Premium ativado neste aparelho.');render()}
+function plano(){var P=[['mensal','Mensal',19.90,'por mês','',''],['semestral','Semestral',99.90,'a cada 6 meses','R$ 16,65 por mês, 16% menos que o mensal',''],['anual','Anual',179.90,'por ano','R$ 14,99 por mês, 25% menos que o mensal','Melhor preço']];
+var h='<div class="card"><h1>Escolha seu plano</h1><p class="muted">Check-in, contador e botão de ajuda são grátis para sempre. O Premium libera progresso, economia e histórico.</p></div>';
+if(S.premium)h+='<div class="card"><b>Plano '+S.plan+' ativo.</b> <button onclick="S.premium=false;S.plan=null;save();render()" class="small">Desativar demonstração</button></div>';
+P.forEach(function(p){h+='<div class="plan '+(p[5]?'best':'')+'"><h2>'+p[1]+(p[5]?'<span class="tag">'+p[5]+'</span>':'')+'</h2><div class="price">'+brl(p[2])+' <span class="small muted" style="font:400 15px Source Sans 3,sans-serif">'+p[3]+'</span></div>'+(p[4]?'<p class="small muted" style="margin:4px 0 0">'+p[4]+'</p>':'')+'<div style="margin-top:12px"><button class="p" onclick="sub(\''+p[0]+'\')">Assinar '+p[1].toLowerCase()+'</button></div></div>'});
+return h+'<p class="small muted">Modo demonstração: o pagamento ainda não está conectado. O app não substitui acompanhamento médico ou psicológico.</p>'}
+function render(){var V={hoje:hoje,sos:sos,prog:prog,plano:plano};document.getElementById('v').innerHTML=V[tab]();document.getElementById('st').textContent=S.premium?'Premium':'Gratuito';
+document.getElementById('nav').innerHTML=[['hoje','Hoje'],['sos','Ajuda'],['prog','Progresso'],['plano','Planos']].map(function(t){return '<button onclick="go(\''+t[0]+'\')" '+(tab===t[0]?'aria-current="true"':'')+'>'+t[1]+'</button>'}).join('')}
+render();
+if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){})})}
+</script>
+</body>
+</html>
